@@ -1,0 +1,292 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Global Security Helpers ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdminToken() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'eyad.essam2015@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAdminToken()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidHttpsUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 1000 && url.matches('^https://.*');
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && data.role in ['member', 'admin']
+        && data.downloadsCount is int && data.downloadsCount >= 0 && data.downloadsCount <= 10000000
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidVaultFile(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.description is string && data.description.size() <= 600
+        && data.category in ['CONFIG', 'ASSETS', 'LUA', 'RESOURCE', 'GUIDE', 'PACKAGE']
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 32
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 500000000
+        && data.sha256 is string && data.sha256.size() <= 64
+        && data.storageMode in ['CLOUD_INLINE', 'EXTERNAL_URL']
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && (data.downloadUrl.size() == 0 || isValidHttpsUrl(data.downloadUrl))))
+        && data.encrypted is bool
+        && (!('encryptionHint' in data) || (data.encryptionHint is string && data.encryptionHint.size() <= 160))
+        && data.downloadCount is int && data.downloadCount >= 0 && data.downloadCount <= 100000000
+        && data.published is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFilePayload(data, pathFileId) {
+      return data.fileId is string && data.fileId == pathFileId
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.contentBase64 is string && data.contentBase64.size() <= 900000
+        && data.encrypted is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTutorialVideo(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1000
+        && data.category in ['SETUP', 'LUA', 'SECURITY', 'USAGE', 'UPDATE']
+        && isValidHttpsUrl(data.videoUrl)
+        && (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && (data.thumbnailUrl.size() == 0 || isValidHttpsUrl(data.thumbnailUrl))))
+        && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 20
+        && data.steps is list && data.steps.size() <= 12 && (data.steps.size() == 0 || data.steps[0] is string)
+        && data.viewCount is int && data.viewCount >= 0 && data.viewCount <= 100000000
+        && data.published is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLuaScript(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.description is string && data.description.size() <= 600
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 32
+        && data.scriptContent is string && data.scriptContent.size() >= 1 && data.scriptContent.size() <= 120000
+        && data.encrypted is bool
+        && data.encryptionAlgo in ['AES-256-GCM', 'NONE']
+        && (!('keyHint' in data) || (data.keyHint is string && data.keyHint.size() <= 160))
+        && data.sha256 is string && data.sha256.size() <= 64
+        && data.copyCount is int && data.copyCount >= 0 && data.copyCount <= 100000000
+        && data.published is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp && data.createdAt <= request.time
+        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDownloadRecord(data) {
+      return data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 128
+        && data.itemType in ['FILE', 'LUA']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.sha256 is string && data.sha256.size() <= 64
+        && data.downloadedAt is timestamp && data.downloadedAt <= request.time;
+    }
+
+    // ---------- /admins/{adminUid} ----------
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdminToken());
+      allow list: if isAdminToken();
+      allow create, update, delete: if false;
+    }
+
+    // ---------- /users/{userId} ----------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdminToken();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().downloadsCount == 0
+        && (incoming().role == 'member' || (incoming().role == 'admin' && isAdmin()))
+        && incoming().keys().hasAll(['userId', 'displayName', 'role', 'downloadsCount', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['userId', 'displayName', 'email', 'role', 'downloadsCount', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'downloadsCount', 'updatedAt']))
+          || (request.auth.uid == userId
+              && incoming().role == existing().role
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'downloadsCount', 'updatedAt'])
+              && incoming().downloadsCount >= existing().downloadsCount
+              && incoming().downloadsCount <= existing().downloadsCount + 1)
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+
+      // Private user download history
+      match /downloads/{downloadId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(downloadId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn()
+          && request.auth.uid == userId
+          && isValidId(downloadId)
+          && isValidDownloadRecord(incoming())
+          && incoming().keys().hasAll(['itemId', 'itemType', 'title', 'fileName', 'sha256', 'downloadedAt'])
+          && incoming().keys().hasOnly(['itemId', 'itemType', 'title', 'fileName', 'sha256', 'downloadedAt']);
+        allow update: if false;
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(downloadId);
+      }
+    }
+
+    // ---------- /vault_files/{fileId} ----------
+    match /vault_files/{fileId} {
+      allow get: if isSignedIn() && isValidId(fileId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdminToken());
+
+      allow create: if isAdmin()
+        && isValidId(fileId)
+        && isValidVaultFile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().downloadCount == 0
+        && incoming().keys().hasAll(['title', 'fileName', 'description', 'category', 'version', 'sizeBytes', 'sha256', 'storageMode', 'encrypted', 'downloadCount', 'published', 'ownerId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['title', 'fileName', 'description', 'category', 'version', 'sizeBytes', 'sha256', 'storageMode', 'downloadUrl', 'encrypted', 'encryptionHint', 'downloadCount', 'published', 'ownerId', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn()
+        && isValidId(fileId)
+        && isValidVaultFile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'fileName', 'description', 'category', 'version', 'sizeBytes',
+            'sha256', 'storageMode', 'downloadUrl', 'encrypted', 'encryptionHint',
+            'downloadCount', 'published', 'updatedAt'
+          ]))
+          || (existing().published == true
+              && incoming().downloadCount == existing().downloadCount + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['downloadCount']))
+        );
+
+      allow delete: if isAdmin() && isValidId(fileId);
+    }
+
+    // ---------- /file_payloads/{fileId} ----------
+    match /file_payloads/{fileId} {
+      allow get: if isSignedIn() && isValidId(fileId);
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(fileId)
+        && isValidFilePayload(incoming(), fileId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().keys().hasAll(['fileId', 'mimeType', 'contentBase64', 'encrypted', 'ownerId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['fileId', 'mimeType', 'contentBase64', 'encrypted', 'ownerId', 'createdAt', 'updatedAt']);
+
+      allow update: if isAdmin()
+        && isValidId(fileId)
+        && isValidFilePayload(incoming(), fileId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['mimeType', 'contentBase64', 'encrypted', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(fileId);
+    }
+
+    // ---------- /videos/{videoId} ----------
+    match /videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdminToken());
+
+      allow create: if isAdmin()
+        && isValidId(videoId)
+        && isValidTutorialVideo(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().viewCount == 0
+        && incoming().keys().hasAll(['title', 'description', 'category', 'videoUrl', 'durationLabel', 'steps', 'viewCount', 'published', 'ownerId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['title', 'description', 'category', 'videoUrl', 'thumbnailUrl', 'durationLabel', 'steps', 'viewCount', 'published', 'ownerId', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn()
+        && isValidId(videoId)
+        && isValidTutorialVideo(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'category', 'videoUrl', 'thumbnailUrl',
+            'durationLabel', 'steps', 'viewCount', 'published', 'updatedAt'
+          ]))
+          || (existing().published == true
+              && incoming().viewCount == existing().viewCount + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['viewCount']))
+        );
+
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    // ---------- /lua_scripts/{scriptId} ----------
+    match /lua_scripts/{scriptId} {
+      allow get: if isSignedIn() && isValidId(scriptId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdminToken());
+
+      allow create: if isAdmin()
+        && isValidId(scriptId)
+        && isValidLuaScript(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().copyCount == 0
+        && incoming().keys().hasAll(['title', 'description', 'version', 'scriptContent', 'encrypted', 'encryptionAlgo', 'sha256', 'copyCount', 'published', 'ownerId', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['title', 'description', 'version', 'scriptContent', 'encrypted', 'encryptionAlgo', 'keyHint', 'sha256', 'copyCount', 'published', 'ownerId', 'createdAt', 'updatedAt']);
+
+      allow update: if isSignedIn()
+        && isValidId(scriptId)
+        && isValidLuaScript(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'version', 'scriptContent', 'encrypted',
+            'encryptionAlgo', 'keyHint', 'sha256', 'copyCount', 'published', 'updatedAt'
+          ]))
+          || (existing().published == true
+              && incoming().copyCount == existing().copyCount + 1
+              && incoming().diff(existing()).affectedKeys().hasOnly(['copyCount']))
+        );
+
+      allow delete: if isAdmin() && isValidId(scriptId);
+    }
+  }
+}

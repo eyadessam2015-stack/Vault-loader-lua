@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Allowlisted admin UID record for VaultLoader role verification.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email address" },
+        "displayName": { "type": "string", "description": "Admin display name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated per user or admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email (private)" },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "downloadsCount": { "type": "integer", "description": "Total user downloads" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "role", "downloadsCount", "createdAt", "updatedAt"]
+    },
+    "VaultFile": {
+      "title": "VaultFile",
+      "description": "Published file metadata uploaded exclusively by admin for secure download.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["CONFIG", "ASSETS", "LUA", "RESOURCE", "GUIDE", "PACKAGE"] },
+        "version": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "sha256": { "type": "string" },
+        "storageMode": { "type": "string", "enum": ["CLOUD_INLINE", "EXTERNAL_URL"] },
+        "downloadUrl": { "type": "string" },
+        "encrypted": { "type": "boolean" },
+        "encryptionHint": { "type": "string" },
+        "downloadCount": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "fileName", "description", "category", "version", "sizeBytes", "sha256", "storageMode", "encrypted", "downloadCount", "published", "ownerId", "createdAt", "updatedAt"]
+    },
+    "FilePayload": {
+      "title": "FilePayload",
+      "description": "Inline cloud-stored encrypted or raw file payload (under 1MB limit).",
+      "type": "object",
+      "properties": {
+        "fileId": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "contentBase64": { "type": "string" },
+        "encrypted": { "type": "boolean" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["fileId", "mimeType", "contentBase64", "encrypted", "ownerId", "createdAt", "updatedAt"]
+    },
+    "TutorialVideo": {
+      "title": "TutorialVideo",
+      "description": "Tutorial video streaming metadata uploaded by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["SETUP", "LUA", "SECURITY", "USAGE", "UPDATE"] },
+        "videoUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "durationLabel": { "type": "string" },
+        "steps": { "type": "array" },
+        "viewCount": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "description", "category", "videoUrl", "durationLabel", "steps", "viewCount", "published", "ownerId", "createdAt", "updatedAt"]
+    },
+    "LuaScript": {
+      "title": "LuaScript",
+      "description": "Lua scripting config or AES-256-GCM encrypted script vault item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "version": { "type": "string" },
+        "scriptContent": { "type": "string" },
+        "encrypted": { "type": "boolean" },
+        "encryptionAlgo": { "type": "string", "enum": ["AES-256-GCM", "NONE"] },
+        "keyHint": { "type": "string" },
+        "sha256": { "type": "string" },
+        "copyCount": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["title", "description", "version", "scriptContent", "encrypted", "encryptionAlgo", "sha256", "copyCount", "published", "ownerId", "createdAt", "updatedAt"]
+    },
+    "DownloadRecord": {
+      "title": "DownloadRecord",
+      "description": "User-scoped history of downloaded files and exported Lua scripts.",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["FILE", "LUA"] },
+        "title": { "type": "string" },
+        "fileName": { "type": "string" },
+        "sha256": { "type": "string" },
+        "downloadedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["itemId", "itemType", "title", "fileName", "sha256", "downloadedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin UID registry"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/users/{userId}/downloads/{downloadId}": {
+      "schema": { "$ref": "#/entities/DownloadRecord" },
+      "description": "Private user download history"
+    },
+    "/vault_files/{fileId}": {
+      "schema": { "$ref": "#/entities/VaultFile" },
+      "description": "Published file metadata"
+    },
+    "/file_payloads/{fileId}": {
+      "schema": { "$ref": "#/entities/FilePayload" },
+      "description": "Inline encrypted/raw file bytes"
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/TutorialVideo" },
+      "description": "Tutorial video stream metadata"
+    },
+    "/lua_scripts/{scriptId}": {
+      "schema": { "$ref": "#/entities/LuaScript" },
+      "description": "Lua script configs and AES-256-GCM envelopes"
+    }
+  }
+}

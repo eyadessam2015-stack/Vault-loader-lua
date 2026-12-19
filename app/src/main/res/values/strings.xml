@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">VaultLoader</string>
+    <string name="telegram_handle">@Eyad9123</string>
+    <string name="telegram_url">https://t.me/Eyad9123</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_vault">Vault</string>
+    <string name="nav_videos">Tutorials</string>
+    <string name="nav_lua">Lua</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_profile">Account</string>
+    <string name="error_no_activity">Unable to launch Google Sign-In without an Activity context.</string>
+    <string name="error_missing_web_client">Google Sign-In configuration missing: default_web_client_id not found.</string>
+    <string name="msg_telegram_copied">Copied @Eyad9123 to clipboard</string>
+    <string name="msg_checksum_copied">SHA-256 checksum copied</string>
+    <string name="msg_script_copied">Lua script copied</string>
+    <string name="msg_sound_enabled">UI sound effects enabled</string>
+    <string name="msg_sound_muted">UI sound effects muted</string>
+</resources>

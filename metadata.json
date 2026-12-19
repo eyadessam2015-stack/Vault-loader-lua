@@ -1,0 +1,6 @@
+{
+  "name": "VaultLoader",
+  "description": "Secure cloud file loader, video tutorial streamer, and AES-encrypted Lua script vault with admin-only management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
